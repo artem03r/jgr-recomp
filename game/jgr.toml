@@ -1,4 +1,6 @@
-# Jet Grind Radio (USA) -- dreamcomp game config. STUB: Phase 00 values pending re-worker.
+# Jet Grind Radio (USA), MK-51058 V1.005 -- dreamcomp game config.
+# Format: dreamcomp/engine/docs/game-config.md. Values from docs/findings/phase-00-binary.md; never commit disc data.
+
 [game]
 id = "jgr"
 title = "Jet Grind Radio"
@@ -9,9 +11,35 @@ product = "MK-51058"
 sha1_1st_read = "dc0bda1431d97223885a22c68f7ddb3524757895"   # 3,075,648 bytes (USA V1.005)
 
 [binary]
-path = "extracted/fs/1ST_READ.BIN"
+path = "extracted/fs/1ST_READ.BIN"   # written by dreamcomp/tools/dc.py setup, git-ignored
 load_address = 0x8C010000
 link_address = 0x0C010000
 entry = 0x8C010000
 
+# Katana exception/interrupt vector stubs copied below 0x8C010000 at boot (static, Phase 00)
+[[relocations]]  # VBR+0x000 general exception stub
+source = 0x0C28D240
+size = 0x34
+dest = 0x8C000000
+
+[[relocations]]  # VBR+0x100 reset/vector stub (saves r0 in its own literal slot)
+source = 0x0C28D1AC
+size = 0x3C
+dest = 0x8C000100
+no_fold = true
+
+[[relocations]]  # VBR+0x400 TLB/cache stub
+source = 0x0C28D1AC
+size = 0x3C
+dest = 0x8C000400
+no_fold = true
+
+[[relocations]]  # VBR+0x600 interrupt entry stub
+source = 0x0C28D1E4
+size = 0x60
+dest = 0x8C000600
+no_fold = true
+
 [functions]
+# Stub jump targets reachable only from the relocated copies (Phase 00)
+extra = [0x0C28D270, 0x0C28D400, 0x0C28D3D8]
