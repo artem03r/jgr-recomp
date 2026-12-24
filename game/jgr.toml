@@ -1,0 +1,17 @@
+# Jet Grind Radio (USA) -- dreamcomp game config. STUB: Phase 00 values pending re-worker.
+[game]
+id = "jgr"
+title = "Jet Grind Radio"
+region = "USA"
+product = "MK-51058"
+
+[disc]
+sha1_1st_read = "dc0bda1431d97223885a22c68f7ddb3524757895"   # 3,075,648 bytes (USA V1.005)
+
+[binary]
+path = "extracted/fs/1ST_READ.BIN"
+load_address = 0x8C010000
+link_address = 0x0C010000
+entry = 0x8C010000
+
+[functions]
