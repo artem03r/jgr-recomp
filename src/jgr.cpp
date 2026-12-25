@@ -161,6 +161,11 @@ void load_env_knobs() {
             g_cam.test_stick_y = std::clamp(ty, -128, 127);
         }
     }
+    if (const char* s = std::getenv("JGR_TEST_STICK_Y")) {
+        g_cam.has_test_stick = true;
+        g_cam.test_stick_x = 0;
+        g_cam.test_stick_y = std::clamp(std::atoi(s), -128, 127);
+    }
 }
 
 void sync_mouse_to_stick(bool independent_active) noexcept {
@@ -421,9 +426,10 @@ DC_HOOK_ENTRY(nj_set_camera) {
     }
 
     // Only apply free-orbit / zoom on primary gameplay/scene camera callers (0x0C020592, 0x0C0B39BE);
-    // auto-yield on intro, demo, and fixed-FOV cameras (0x0C0CFC9E, 0x0C09DCB8, 0x0C017358, etc.).
+    // auto-yield on intro, demo, fixed-FOV cameras, and graffiti QTEs.
+    const bool qte_active = (m.read32(kQteActiveFlagAddr) != 0u);
     const bool is_gameplay_cam = (pr == kCallerGameplayCam || pr == kCallerSceneCam);
-    if (g_cam.enabled && is_gameplay_cam && !g_in_overlay) {
+    if (g_cam.enabled && is_gameplay_cam && !g_in_overlay && !qte_active) {
         const bool was_active = (g_cam.active_ttl > 0u);
         g_cam.active_ttl = 4u;
         consume_aim_for_tick(was_active);
@@ -519,8 +525,13 @@ DC_HOOK_EXIT(input_poll) {
     if (!g_cam.enabled || g_cam.active_ttl == 0u)
         return;
 
-    // Optional decoupled L-trigger camera recenter (default off = Classic Dreamcast).
-    if (g_cam.decouple_l_trigger) {
+    // Auto-yield stick rotation during graffiti QTE flicks so inputs stay axis-aligned.
+    if (m.read32(kQteActiveFlagAddr) != 0u)
+        return;
+
+    // Optional decoupled L-trigger (#45): false (Classic) lets L recenter free-orbit yaw;
+    // true (Decoupled) keeps your free-orbit angle intact while spraying.
+    if (!g_cam.decouple_l_trigger) {
         const std::uint32_t press = m.read32(kInputBtnsAddr + 0x04u);
         if ((press & kBtnL) != 0u && std::fabs(g_cam.yaw_offset_rad) > 0.05f) {
             g_cam.yaw_offset_rad = 0.0f;

@@ -8,8 +8,8 @@ Native Windows PC port of **Jet Grind Radio** (Sega Dreamcast, USA `MK-51058 V1.
 - **Vulkan renderer with internal resolution scaling (`1x`–`8x`)** — crisp cel-shaded visuals up to `5120x3840`.
 - **True Hor+ widescreen (`16:9` / `21:9` / ultrawide)** — widened horizontal viewport and frustum culling with zero vertical FOV loss and zero pop-in.
 - **Configurable HUD layout** — `Edges` pins points/health and timer cleanly to widescreen corners; `Center` preserves the 4:3 safe area.
-- **Modern third-person camera** — Right-Stick / Mouse orbit (auto-yields on intros, demos, and fixed cameras), camera-relative skating, optional `Vertical Camera` + `Invert Y`, and `Camera Zoom` presets (`0.72x` / `1.00x` / `1.32x` / `1.65x`).
-- **Character Outline Thickness (`1x` / `2x` / `3x`)** — non-destructive cel-outline extrusion tuned for high internal resolutions.
+- **Modern third-person camera** — Right-Stick / Mouse orbit (auto-yields on intros, demos, fixed cameras, and graffiti QTEs), camera-relative skating, optional `Decouple L-Trigger Camera Reset` (`Classic` vs `Decoupled`), optional `Vertical Camera` + `Invert Y`, and `Camera Zoom` presets (`0.72x` / `1.00x` / `1.32x` / `1.65x`).
+- **Character Outline Thickness (`1x` / `2x` / `3x`)** — non-destructive half-split `-N` cel-outline extrusion (`0.095f` step) tuned for high internal resolutions.
 - **Conflict-free WASD + Mouse preset** — `WASD` stick, `Arrows` D-Pad, `Space` A (jump), `Left Shift` B (dash), `Mouse L/R` X/Y, `Q`/`E` L/R, `Enter` Start.
 - **Native `IdleWait` vsync skip (`0x8C224330`)** — lower CPU usage and tighter frame pacing (`60` FPS default native pacing, optional `Auto` / `120`).
 - **Jet.net offline fail-out** — cleanly returns instead of jumping into un-recompiled `/sg_dpldr.bin`.

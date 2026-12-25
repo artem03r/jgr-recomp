@@ -231,12 +231,12 @@
     },
     {
       "id": "decouple_l_trigger",
-      "label": "Decoupled L-Trigger Recenter",
-      "help": "When On, tapping L resets the free-orbit camera offset back behind your skater. Off preserves classic Dreamcast L-trigger behavior.",
+      "label": "Decouple L-Trigger Camera Reset",
+      "help": "Classic resets free-orbit yaw when tapping L. Decoupled keeps your free-orbit camera angle intact so spraying doesn't snap the view away while Right Stick / Mouse retain full orbit control.",
       "group": "Controls",
       "choices": [
-        { "label": "Off (Classic)", "set": { "decouple_l_trigger": "false" } },
-        { "label": "On (Recenter Orbit)", "set": { "decouple_l_trigger": "true" } }
+        { "label": "Classic (L Recenters Orbit)", "set": { "decouple_l_trigger": "false" } },
+        { "label": "Decoupled (Keep Orbit Angle)", "set": { "decouple_l_trigger": "true" } }
       ],
       "defaults": { "decouple_l_trigger": "false" }
     },
