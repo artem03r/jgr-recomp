@@ -378,6 +378,7 @@ const dreamcomp::PortInfo kInfo = [] {
     p.independent_aim = true;
     p.vertical_camera_option = true;
     p.camera_zoom = true;
+    p.outline_thickness_option = true;
     p.default_fps = "60";  // native 30 FPS gameplay; 60 = paced native, no forced interpolation
     p.wasd_mouse_preset = &jgr_wasd_mouse_preset;
 
