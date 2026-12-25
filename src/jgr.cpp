@@ -43,7 +43,7 @@ constexpr std::uint32_t kCallerSceneCam    = 0x0C0B39BEu;  // 0x8C0B39A4 scene_c
 
 // --- Toon / cel-outline globals (docs/findings/phase-02-rendering.md, #28) ---
 constexpr std::uint32_t kToonCtxAddr = 0x8C344E68u;
-constexpr std::uint32_t kCnkMatDiffuseTag = 0x042513u;  // little-endian 13 25 04 00
+constexpr std::uint32_t kQteActiveFlagAddr = 0x8C2C3860u;  // candidate QTE flag (#43)
 
 // --- Idle skip (dreamcomp/docs/HOOKS.md exact JGR constants) ---
 dreamcomp::IdleWait g_wait{
@@ -69,8 +69,12 @@ struct CameraState {
     bool enabled = true;
     bool vertical_camera = false;
     bool invert_y = false;
+    bool decouple_l_trigger = false;
     bool debug_log = false;
     bool log_cams = false;
+    bool has_test_stick = false;
+    std::int32_t test_stick_x = 0;
+    std::int32_t test_stick_y = 0;
     float zoom_scale = 1.0f;       // 1.0 default, <1 closer, >1 wider
     float focus_dist = 28.0f;      // boom distance from player focus point
     float yaw_offset_rad = 0.0f;
@@ -96,12 +100,11 @@ CameraState g_cam;
 // --- Cel-outline state ---
 struct OutlineState {
     int thickness = 1;       // 1 = stock, 2 = 2x, 3 = 3x
-    float step = 0.06f;      // world-space extrusion per extra step
+    float step = 0.095f;     // measured median -N offset in PLAYER.AFS (#43: Gum 0.0933, Beat 0.0978)
     int test_override = 0;   // 0 = use setting, 1..3 = env override
-    bool in_outline_model = false;
     std::uint32_t saved_src_ptr = 0u;
-    std::uint32_t saved_vtx_count = 0u;
     std::uint32_t outline_hits = 0u;
+    std::vector<std::uint32_t> saved_indices;
     std::vector<float> saved_pos;
 };
 
@@ -150,6 +153,14 @@ void load_env_knobs() {
         g_outline.test_override = std::clamp(std::atoi(s), 0, 3);
     if (const char* s = std::getenv("JGR_OUTLINE_STEP"))
         g_outline.step = std::clamp(std::strtof(s, nullptr), 0.0f, 0.5f);
+    if (const char* s = std::getenv("JGR_TEST_STICK")) {
+        int tx = 0, ty = 0;
+        if (std::sscanf(s, "%d,%d", &tx, &ty) == 2) {
+            g_cam.has_test_stick = true;
+            g_cam.test_stick_x = std::clamp(tx, -128, 127);
+            g_cam.test_stick_y = std::clamp(ty, -128, 127);
+        }
+    }
 }
 
 void sync_mouse_to_stick(bool independent_active) noexcept {
@@ -174,42 +185,20 @@ void restore_saved_cam(dream::Memory& m) noexcept {
 }
 
 void restore_outline_vertices(dream::Memory& m) noexcept {
-    if (g_outline.saved_vtx_count == 0u || !is_valid_ram_ptr(g_outline.saved_src_ptr)) {
-        g_outline.saved_vtx_count = 0u;
+    if (g_outline.saved_indices.empty() || !is_valid_ram_ptr(g_outline.saved_src_ptr)) {
+        g_outline.saved_indices.clear();
         return;
     }
     const std::uint32_t base = g_outline.saved_src_ptr;
-    for (std::uint32_t i = 0; i < g_outline.saved_vtx_count; ++i) {
-        const std::uint32_t off = base + i * 24u;
+    const std::size_t n = g_outline.saved_indices.size();
+    for (std::size_t i = 0; i < n; ++i) {
+        const std::uint32_t off = base + g_outline.saved_indices[i] * 24u;
         dreamcomp::write_f32(m, off + 0x00u, g_outline.saved_pos[i * 3u + 0u]);
         dreamcomp::write_f32(m, off + 0x04u, g_outline.saved_pos[i * 3u + 1u]);
         dreamcomp::write_f32(m, off + 0x08u, g_outline.saved_pos[i * 3u + 2u]);
     }
-    g_outline.saved_vtx_count = 0u;
-}
-
-// Match dark outline NJD_CM_D material (Gum 0xFF360000, Beat 0xFF220002, etc.)
-bool plist_has_dark_outline(dream::Memory& m, std::uint32_t plist) noexcept {
-    if (!is_valid_ram_ptr(plist))
-        return false;
-    // Scan the first 16 u32 words of the chunk plist for the diffuse material marker (13 25 04 00)
-    // and check the ARGB diffuse word immediately after it.
-    for (std::uint32_t i = 0; i < 16u; ++i) {
-        const std::uint32_t w = m.read32(plist + i * 4u);
-        if ((w & 0x00FFFFFFu) == kCnkMatDiffuseTag) {
-            const std::uint32_t argb = m.read32(plist + (i + 1u) * 4u);
-            const std::uint32_t a = (argb >> 24) & 0xFFu;
-            const std::uint32_t r = (argb >> 16) & 0xFFu;
-            const std::uint32_t g = (argb >> 8) & 0xFFu;
-            const std::uint32_t b = argb & 0xFFu;
-            if (a == 0xFFu && r <= 0x40u && g <= 0x20u && b <= 0x20u)
-                return true;
-        }
-        // End-of-chunk marker
-        if ((w & 0xFFFFu) == 0x00FFu)
-            break;
-    }
-    return false;
+    g_outline.saved_indices.clear();
+    g_outline.saved_pos.clear();
 }
 
 void consume_aim_for_tick(bool was_active) noexcept {
@@ -290,6 +279,7 @@ void on_port_start(dream::System& /*sys*/, dreamcomp::Settings& settings) {
     g_cam.enabled = settings.get_bool("twin_stick_camera", true);
     g_cam.vertical_camera = settings.get_bool("vertical_camera", false);
     g_cam.invert_y = settings.get_bool("invert_y", false);
+    g_cam.decouple_l_trigger = settings.get_bool("decouple_l_trigger", false);
     g_cam.zoom_scale =
         (g_cam.test_zoom > 0.1f) ? g_cam.test_zoom : parse_camera_zoom(settings.get("camera_zoom", "default"));
     g_outline.thickness =
@@ -308,6 +298,7 @@ void on_port_vblank(dream::System& sys, dreamcomp::Settings& settings) {
     if (!g_cam.vertical_camera && g_cam.test_pitch_rad == 0.0f)
         g_cam.pitch_offset_rad = 0.0f;
     g_cam.invert_y = settings.get_bool("invert_y", false);
+    g_cam.decouple_l_trigger = settings.get_bool("decouple_l_trigger", false);
     g_cam.zoom_scale =
         (g_cam.test_zoom > 0.1f) ? g_cam.test_zoom : parse_camera_zoom(settings.get("camera_zoom", "default"));
     g_outline.thickness =
@@ -324,15 +315,16 @@ void on_port_vblank(dream::System& sys, dreamcomp::Settings& settings) {
     sync_mouse_to_stick(g_cam.enabled && g_cam.active_ttl > 0u);
 
     if (g_cam.debug_log && (g_cam.vblank_counter % 60u) == 0u) {
+        const std::uint32_t qte_val = sys.memory.read32(kQteActiveFlagAddr);
         std::fprintf(stderr,
                      "[jgr-dbg] vb=%u pr=0x%08X act=%u yaw=%.1f pitch=%.1f zoom=%.2f "
-                     "orbit=%u out_t=%d out_h=%u ax=%.4f\n",
+                     "orbit=%u out_t=%d out_h=%u qte=%u ax=%.4f\n",
                      g_cam.vblank_counter, g_cam.last_cam_pr,
                      g_cam.active_ttl > 0u ? 1u : 0u,
                      (g_cam.yaw_offset_rad + g_cam.test_yaw_rad) / kDegToRad,
                      (g_cam.pitch_offset_rad + g_cam.test_pitch_rad) / kDegToRad,
                      g_cam.zoom_scale, g_cam.orbit_hits,
-                     g_outline.thickness, g_outline.outline_hits, g_ax_scale);
+                     g_outline.thickness, g_outline.outline_hits, qte_val, g_ax_scale);
     }
 }
 
@@ -527,20 +519,32 @@ DC_HOOK_EXIT(input_poll) {
     if (!g_cam.enabled || g_cam.active_ttl == 0u)
         return;
 
-    // Optional quick camera recenter on L trigger press when free-orbit is offset.
-    const std::uint32_t press = m.read32(kInputBtnsAddr + 0x04u);
-    if ((press & kBtnL) != 0u && std::fabs(g_cam.yaw_offset_rad) > 0.05f) {
-        // Keep stock L behavior intact; only reset host orbit offset when user holds no move/or taps L.
-        g_cam.yaw_offset_rad = 0.0f;
+    // Optional decoupled L-trigger camera recenter (default off = Classic Dreamcast).
+    if (g_cam.decouple_l_trigger) {
+        const std::uint32_t press = m.read32(kInputBtnsAddr + 0x04u);
+        if ((press & kBtnL) != 0u && std::fabs(g_cam.yaw_offset_rad) > 0.05f) {
+            g_cam.yaw_offset_rad = 0.0f;
+            g_cam.pitch_offset_rad = 0.0f;
+        }
     }
+
+    std::int32_t x1 = static_cast<std::int32_t>(m.read32(kInputStickAddr + 0x08u));
+    std::int32_t y1 = static_cast<std::int32_t>(m.read32(kInputStickAddr + 0x0Cu));
+    if (g_cam.has_test_stick) {
+        x1 = g_cam.test_stick_x;
+        y1 = g_cam.test_stick_y;
+        const float mag = std::min(1.0f, std::sqrt(static_cast<float>(x1 * x1 + y1 * y1)) / 127.0f);
+        dreamcomp::write_f32(m, kInputStickAddr + 0x04u, mag);
+        m.write32(kInputStickAddr + 0x08u, static_cast<std::uint32_t>(x1));
+        m.write32(kInputStickAddr + 0x0Cu, static_cast<std::uint32_t>(y1));
+        const float angle_rad = std::atan2(static_cast<float>(x1), static_cast<float>(-y1));
+        m.write32(kInputStickAddr + 0x00u, static_cast<std::uint32_t>(static_cast<std::int32_t>(angle_rad * kRadToBams)));
+    }
+    if (x1 == 0 && y1 == 0)
+        return;
 
     const float yaw = g_cam.yaw_offset_rad + g_cam.test_yaw_rad;
     if (std::fabs(yaw) <= 0.005f)
-        return;
-
-    const std::int32_t x1 = static_cast<std::int32_t>(m.read32(kInputStickAddr + 0x08u));
-    const std::int32_t y1 = static_cast<std::int32_t>(m.read32(kInputStickAddr + 0x0Cu));
-    if (x1 == 0 && y1 == 0)
         return;
 
     const float cy = std::cos(yaw);
@@ -555,59 +559,62 @@ DC_HOOK_EXIT(input_poll) {
     m.write32(kInputStickAddr + 0x00u, static_cast<std::uint32_t>(static_cast<std::int32_t>(angle_rad * kRadToBams)));
 }
 
-// --- Cel-outline thickness (1x / 2x / 3x) with non-destructive vertex restore ---
+// --- Cel-outline thickness (1x / 2x / 3x) with exact half-split -N extrusion (#43) ---
+// Every character stores body + outline in the SAME NJD_CV_VN chunk as half-split pairs
+// (k, k + n/2) with dot(n[k], n[k + n/2]) < -0.9f and inward-pointing outline normals (-N).
+// Only v[k + n/2] is pushed OUTWARD along -n[k + n/2] by (scale - 1) * 0.095f; body stays untouched.
 DC_HOOK_ENTRY(toon_draw_model) {
-    g_outline.in_outline_model = false;
-    if (g_outline.thickness <= 1)
-        return false;
-    const std::uint32_t model = c.r[4];
-    if (!is_valid_ram_ptr(model))
-        return false;
-    const std::uint32_t plist = m.read32(model + 0x04u);
-    if (plist_has_dark_outline(m, plist))
-        g_outline.in_outline_model = true;
     return false;
 }
 
 DC_HOOK_EXIT(toon_draw_model) {
     restore_outline_vertices(m);
-    g_outline.in_outline_model = false;
 }
 
 DC_HOOK_ENTRY(toon_xform_vn) {
-    if (!g_outline.in_outline_model || g_outline.thickness <= 1)
+    if (g_outline.thickness <= 1)
         return false;
     const std::uint32_t ctx = c.r[4];
     if (!is_valid_ram_ptr(ctx))
         return false;
     const std::uint32_t count = m.read32(ctx + 0x14u);
     const std::uint32_t src = m.read32(ctx + 0x18u);
-    if (count == 0u || count > 8192u || !is_valid_ram_ptr(src))
+    if (count < 2u || (count & 1u) != 0u || count > 8192u || !is_valid_ram_ptr(src))
         return false;
 
     restore_outline_vertices(m);
+    const std::uint32_t half = count / 2u;
     const float eps = static_cast<float>(g_outline.thickness - 1) * g_outline.step;
-    if (g_outline.saved_pos.size() < static_cast<std::size_t>(count) * 3u)
-        g_outline.saved_pos.resize(static_cast<std::size_t>(count) * 3u);
-    g_outline.saved_src_ptr = src;
-    g_outline.saved_vtx_count = count;
 
-    for (std::uint32_t i = 0; i < count; ++i) {
-        const std::uint32_t off = src + i * 24u;
-        const float px = dreamcomp::read_f32(m, off + 0x00u);
-        const float py = dreamcomp::read_f32(m, off + 0x04u);
-        const float pz = dreamcomp::read_f32(m, off + 0x08u);
-        const float nx = dreamcomp::read_f32(m, off + 0x0Cu);
-        const float ny = dreamcomp::read_f32(m, off + 0x10u);
-        const float nz = dreamcomp::read_f32(m, off + 0x14u);
-        g_outline.saved_pos[i * 3u + 0u] = px;
-        g_outline.saved_pos[i * 3u + 1u] = py;
-        g_outline.saved_pos[i * 3u + 2u] = pz;
-        dreamcomp::write_f32(m, off + 0x00u, px + nx * eps);
-        dreamcomp::write_f32(m, off + 0x04u, py + ny * eps);
-        dreamcomp::write_f32(m, off + 0x08u, pz + nz * eps);
+    g_outline.saved_src_ptr = src;
+    for (std::uint32_t k = 0; k < half; ++k) {
+        const std::uint32_t ob = src + k * 24u;
+        const std::uint32_t oo = src + (k + half) * 24u;
+        const float bnx = dreamcomp::read_f32(m, ob + 0x0Cu);
+        const float bny = dreamcomp::read_f32(m, ob + 0x10u);
+        const float bnz = dreamcomp::read_f32(m, ob + 0x14u);
+        const float onx = dreamcomp::read_f32(m, oo + 0x0Cu);
+        const float ony = dreamcomp::read_f32(m, oo + 0x10u);
+        const float onz = dreamcomp::read_f32(m, oo + 0x14u);
+        const float dot = bnx * onx + bny * ony + bnz * onz;
+        if (dot >= -0.9f)
+            continue;
+
+        const float px = dreamcomp::read_f32(m, oo + 0x00u);
+        const float py = dreamcomp::read_f32(m, oo + 0x04u);
+        const float pz = dreamcomp::read_f32(m, oo + 0x08u);
+        g_outline.saved_indices.push_back(k + half);
+        g_outline.saved_pos.push_back(px);
+        g_outline.saved_pos.push_back(py);
+        g_outline.saved_pos.push_back(pz);
+
+        // Outline normals point INWARD (-N), so subtract onx/ony/onz to expand OUTWARD!
+        dreamcomp::write_f32(m, oo + 0x00u, px - onx * eps);
+        dreamcomp::write_f32(m, oo + 0x04u, py - ony * eps);
+        dreamcomp::write_f32(m, oo + 0x08u, pz - onz * eps);
     }
-    ++g_outline.outline_hits;
+    if (!g_outline.saved_indices.empty())
+        ++g_outline.outline_hits;
     return false;
 }
 

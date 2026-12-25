@@ -52,6 +52,7 @@
         "outline_thickness": "1",
         "rumble": "100",
         "twin_stick_camera": "true",
+        "decouple_l_trigger": "false",
         "vertical_camera": "false",
         "invert_y": "false",
         "camera_zoom": "default",
@@ -227,6 +228,17 @@
         { "label": "Classic", "set": { "twin_stick_camera": "false" } }
       ],
       "defaults": { "twin_stick_camera": "true" }
+    },
+    {
+      "id": "decouple_l_trigger",
+      "label": "Decoupled L-Trigger Recenter",
+      "help": "When On, tapping L resets the free-orbit camera offset back behind your skater. Off preserves classic Dreamcast L-trigger behavior.",
+      "group": "Controls",
+      "choices": [
+        { "label": "Off (Classic)", "set": { "decouple_l_trigger": "false" } },
+        { "label": "On (Recenter Orbit)", "set": { "decouple_l_trigger": "true" } }
+      ],
+      "defaults": { "decouple_l_trigger": "false" }
     },
     {
       "id": "vertical_camera",
