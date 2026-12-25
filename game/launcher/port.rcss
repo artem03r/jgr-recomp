@@ -1,0 +1,270 @@
+/* Jet Grind Radio PC Recomp — Y2K charcoal asphalt & neon lime/yellow launcher theme.
+   Linked after dreamcomp.rcss by MenuUi::load() when present in LAUNCHER_DIR.
+   RmlUi RCSS rules: dp units, 0..255 alpha in rgba(), no unsupported CSS3 properties. */
+
+body {
+	color: #eceee8;
+	background-color: #0b0d0e;
+}
+body.ingame {
+	background-color: transparent;
+}
+
+/* ---- dark base beneath full-bleed cover art -------------------------------------------------- */
+.b0, .b1, .b2, .b3, .b4, .b5, .b6, .b7 {
+	background-color: transparent;
+}
+
+/* ---- full-bleed 16:9 key art (overrides dreamcomp.rcss #art box) ----------------------------- */
+#art {
+	position: absolute;
+	left: 0;
+	right: auto;
+	top: 0;
+	width: 100%;
+	height: 100%;
+}
+
+/* ---- launcher typography & focus states ----------------------------------------------------- */
+#launcher {
+	top: 12%;
+}
+#l-title {
+	color: #f6f8f0;
+	letter-spacing: 5dp;
+}
+#l-sub {
+	color: #b7ff1a;
+	letter-spacing: 4dp;
+}
+#lmenu {
+	margin-top: 62dp;
+}
+.litem {
+	width: 340dp;
+	margin: 0 auto;
+	border-radius: 6dp;
+	color: #c7cdc0;
+}
+.litem:hover {
+	color: #ffffff;
+}
+.litem:focus {
+	color: #0b0d0e;
+	background-color: rgba(183, 255, 26, 224);
+}
+#l-disc {
+	color: #a4aba0;
+}
+#l-disc.ok {
+	color: #d9f98a;
+}
+#l-disc.bad {
+	color: #ff5b3a;
+}
+#l-change {
+	color: #a4aba0;
+}
+#l-change:hover, #l-change:focus {
+	color: #ffe600;
+}
+#version {
+	color: #a4aba0;
+}
+#l-hints {
+	color: #a4aba0;
+}
+
+/* ---- settings panel (pre-game & in-game overlay) -------------------------------------------- */
+#panel {
+	background-color: rgba(12, 14, 15, 246);
+	border: 1dp #2f3a1d;
+}
+body.ingame #panel {
+	background-color: rgba(12, 14, 15, 232);
+}
+#ptabs {
+	border-bottom: 1dp #28301c;
+}
+#pdesc {
+	border-left: 1dp #28301c;
+}
+#pfoot {
+	border-top: 1dp #28301c;
+}
+.ptab {
+	color: #969e90;
+}
+.ptab:hover {
+	color: #eceee8;
+}
+.ptab.active {
+	color: #ffffff;
+	border-bottom-color: #b7ff1a;
+}
+.ptab:focus {
+	color: #ffffff;
+	background-color: rgba(183, 255, 26, 36);
+}
+.pclose:hover, .pclose:focus {
+	background-color: rgba(255, 230, 0, 48);
+	color: #ffffff;
+}
+.pquit {
+	color: #ff9f89;
+	border: 2dp #4d261d;
+}
+.pquit:hover {
+	background-color: rgba(255, 91, 58, 36);
+}
+.pquit:focus {
+	border-color: #ff5b3a;
+	background-color: rgba(255, 91, 58, 64);
+	color: #ffffff;
+}
+
+.prow:focus, .prow.focusable:focus {
+	background-color: rgba(183, 255, 26, 32);
+	border-left-color: #b7ff1a;
+}
+.prow.pending .plabel,
+.orow.pending .oname,
+#pending,
+#pdesc-note {
+	color: #ffe600;
+}
+.prow.pending .pend,
+.orow.pending .pend {
+	background-color: #ffe600;
+}
+.prow:focus .chev {
+	color: #ffe600;
+}
+.pad-player {
+	background-color: #161b12;
+	color: #b7ff1a;
+}
+.badge {
+	background-color: #191d1a;
+	color: #c7cdc0;
+}
+
+.switch {
+	background-color: #212621;
+}
+.switch.on {
+	background-color: #b7ff1a;
+}
+.switch.on .knob {
+	background-color: #0b0d0e;
+}
+.track {
+	background-color: #212621;
+}
+.fill {
+	background-color: #b7ff1a;
+}
+.inline-button {
+	background-color: #191d19;
+}
+.prow:focus .inline-button {
+	background-color: #b7ff1a;
+	color: #0b0d0e;
+}
+.mini:focus {
+	background-color: rgba(183, 255, 26, 36);
+	color: #ffe600;
+}
+
+.button {
+	border-color: #2e3820;
+}
+.button:focus {
+	border-color: #b7ff1a;
+	background-color: rgba(183, 255, 26, 38);
+	color: #ffffff;
+}
+.button.attention {
+	border-color: #ffe600;
+	color: #ffe600;
+}
+.button.secondary {
+	border-color: rgba(183, 255, 26, 200);
+	background-color: rgba(183, 255, 26, 18);
+	color: #d9f98a;
+}
+.button.secondary:hover, .button.secondary:focus {
+	border-color: #ffe600;
+	background-color: rgba(183, 255, 26, 72);
+	color: #0b0d0e;
+}
+.button.danger {
+	border-color: #4d261d;
+	color: #ff9f89;
+}
+.button.danger:focus {
+	border-color: #ff5b3a;
+	background-color: rgba(255, 91, 58, 56);
+	color: #ffffff;
+}
+
+/* ---- option radio rows & controls ----------------------------------------------------------- */
+.opt.sel {
+	color: #ffffff;
+	border-bottom-color: #b7ff1a;
+}
+.opt:focus {
+	color: #ffffff;
+	border-bottom-color: #ffe600;
+}
+.opt.sel:focus {
+	border-bottom-color: #ffe600;
+}
+.ctitle.rec {
+	color: #ffe600;
+}
+.cslot:focus {
+	border-color: #b7ff1a;
+	background-color: rgba(183, 255, 26, 32);
+	color: #ffffff;
+}
+.cslot.rec {
+	border-color: #ffe600;
+}
+.brec {
+	background-color: #b7ff1a;
+}
+.ctrash {
+	border: 1dp rgba(255, 91, 58, 200);
+	background-color: rgba(255, 91, 58, 18);
+}
+.ctrash:hover, .ctrash:focus {
+	border-color: #ff5b3a;
+	background-color: rgba(255, 91, 58, 76);
+	color: #ffffff;
+}
+.ctoggle {
+	border: 2dp #b7ff1a;
+}
+.ctoggle .tg.on {
+	background-color: #b7ff1a;
+	color: #0b0d0e;
+}
+.ctoggle:hover {
+	background-color: rgba(183, 255, 26, 44);
+}
+.ctoggle:focus {
+	border-color: #ffe600;
+}
+
+/* ---- modals & scrollbars -------------------------------------------------------------------- */
+#modal {
+	background-color: rgba(12, 14, 15, 248);
+	border: 1dp #2f3a1d;
+}
+.mtitle {
+	color: #b7ff1a;
+}
+scrollbarvertical sliderbar {
+	background-color: #2f3a1d;
+}
