@@ -42,10 +42,24 @@ no_fold = true
 
 [functions]
 # Stub jump targets reachable only from relocated copies (Phase 00) +
-# verified stage-init table 0x8C175B8C slots [0..3] (Phase 01, docs/findings/phase-00-binary.md #7)
+# verified stage-init table 0x8C175B8C slots [0..3] (Phase 01, docs/findings/phase-00-binary.md #7) +
+# 64 standalone SH-4 functions from static dispatch-table sweep (docs/findings/phase-06-soak-audit.md)
 extra = [
   0x0C28D270, 0x0C28D400, 0x0C28D3D8,
   0x0C02F5A4, 0x0C039AF0, 0x0C031AA8, 0x0C0E4E20,
+  # App-code callback (ref 0x8C21BCE8)
+  0x0C0FDA0C,
+  # Kamui / Ninja render dispatch variants (refs 0x8C2A9214..0x8C2AB21C, 0x8C2AD3F0..0x8C2AD3F4)
+  0x0C22D664, 0x0C22DCE0, 0x0C22DFE0, 0x0C22E2C0, 0x0C22E560, 0x0C22EDE0, 0x0C22F060,
+  0x0C23EA4C, 0x0C23F848,
+  0x0C242850, 0x0C242C84, 0x0C24310C, 0x0C2434C8, 0x0C243CE4, 0x0C2441C4, 0x0C2446F8, 0x0C244B34,
+  0x0C2450BC, 0x0C245588, 0x0C245AAC, 0x0C245ED0, 0x0C2463E8, 0x0C24680C, 0x0C246C84, 0x0C247018,
+  0x0C247488, 0x0C24783C, 0x0C247C30, 0x0C247F38, 0x0C2482E4, 0x0C248784, 0x0C248C68, 0x0C24902C,
+  0x0C24F678, 0x0C24FA40,
+  0x0C257E54, 0x0C2583C8, 0x0C2589C8, 0x0C258E88, 0x0C25A964, 0x0C25F23C, 0x0C260E78,
+  0x0C266044, 0x0C2665F8, 0x0C266C14, 0x0C26710C, 0x0C267C64, 0x0C26869C, 0x0C268AE8, 0x0C269084,
+  0x0C269A98, 0x0C26A3F0, 0x0C26A948, 0x0C26AEF8, 0x0C26B394, 0x0C26B928, 0x0C26BE34, 0x0C26C390,
+  0x0C26C7BC, 0x0C26CCC0, 0x0C26D170, 0x0C26D66C, 0x0C26DA3C,
 ]
 
 # Batched Phase 02-05 hooks (docs/findings/phase-02..05-*.md, verified in jgr.functions.json)
