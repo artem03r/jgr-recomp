@@ -37,13 +37,19 @@ constexpr std::uint32_t kInputStickAddr = 0x8C2E488Cu;  // stride 0x10: angle, m
 constexpr std::uint32_t kBtnL = 0x00010000u;
 
 // --- Camera & njSetCamera callers (docs/findings/phase-04-camera-controls.md, #34) ---
-constexpr std::uint32_t kGlobalCamAddr = 0x8C2E9930u;
 constexpr std::uint32_t kCallerGameplayCam = 0x0C020592u;  // 0x8C020580 cam_apply_global
 constexpr std::uint32_t kCallerSceneCam    = 0x0C0B39BEu;  // 0x8C0B39A4 scene_cam_apply
 
-// --- Toon / cel-outline globals (docs/findings/phase-02-rendering.md, #28) ---
-constexpr std::uint32_t kToonCtxAddr = 0x8C344E68u;
-constexpr std::uint32_t kQteActiveFlagAddr = 0x8C2C3860u;  // candidate QTE flag (#43)
+// --- Active task pointer table (0x8C0B373C registers, 0x8C0B382E clears to 0 on unlink) ---
+// Large/XL/tutorial directional graffiti QTE stick-flick tasks: 30 (0x8C03345C) & 89 (0x8C032968).
+constexpr std::uint32_t kTaskTableAddr = 0x8C2E7114u;
+constexpr std::uint32_t kQteTaskIdMain = 30u;
+constexpr std::uint32_t kQteTaskIdAlt  = 89u;
+
+inline bool is_graffiti_qte_active(dream::Memory& m) noexcept {
+    return m.read32(kTaskTableAddr + kQteTaskIdMain * 4u) != 0u ||
+           m.read32(kTaskTableAddr + kQteTaskIdAlt * 4u) != 0u;
+}
 
 // --- Idle skip (dreamcomp/docs/HOOKS.md exact JGR constants) ---
 dreamcomp::IdleWait g_wait{
@@ -321,7 +327,7 @@ void on_port_vblank(dream::System& sys, dreamcomp::Settings& settings) {
     sync_mouse_to_stick(g_cam.enabled && g_cam.active_ttl > 0u);
 
     if (g_cam.debug_log && (g_cam.vblank_counter % 60u) == 0u) {
-        const std::uint32_t qte_val = sys.memory.read32(kQteActiveFlagAddr);
+        const std::uint32_t qte_val = is_graffiti_qte_active(sys.memory) ? 1u : 0u;
         std::fprintf(stderr,
                      "[jgr-dbg] vb=%u pr=0x%08X act=%u yaw=%.1f pitch=%.1f zoom=%.2f "
                      "orbit=%u out_t=%d out_h=%u qte=%u ax=%.4f\n",
@@ -431,7 +437,7 @@ DC_HOOK_ENTRY(nj_set_camera) {
     if (pr == kCallerSceneCam && g_cam.orbited_vb == g_cam.vblank_counter)
         return false;
 
-    const bool qte_active = (m.read32(kQteActiveFlagAddr) != 0u);
+    const bool qte_active = is_graffiti_qte_active(m);
     const bool is_gameplay_cam = (pr == kCallerGameplayCam || pr == kCallerSceneCam);
     if ((is_gameplay_cam && g_cam.orbited_vb != g_cam.vblank_counter) ||
         (g_cam.has_saved_cam && c.r[4] == g_cam.saved_cam_ptr)) {
@@ -540,7 +546,7 @@ DC_HOOK_EXIT(input_poll) {
         return;
 
     // Auto-yield stick rotation during graffiti QTE flicks so inputs stay axis-aligned.
-    if (m.read32(kQteActiveFlagAddr) != 0u)
+    if (is_graffiti_qte_active(m))
         return;
 
     // Optional decoupled L-trigger (#45): false (Classic) lets L recenter free-orbit yaw;

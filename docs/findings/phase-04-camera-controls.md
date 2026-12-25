@@ -35,8 +35,13 @@ Only **9** code sites in the entire binary reference the analog L/R trigger arra
 Digital `L` (`0x00010000`) / `R` (`0x00020000`) appear in player input packer `0x8C027C74` (`0x8C027CCC`/`0x8C027CF6` -> `player+0x6D` bit `3` / bit `2`) and also in `0x8C02567C` / `0x8C0256C8` (direct `0x8C2E48CC & 0x10000` check incrementing a float gated by `*(obj+120)`).
 - **[runtime]** Separate L-trigger **camera recenter** vs **spray paint** cleanly once we capture a live Stage 1 frame standing next to a sprayable graffiti spot (`run_06` did not hit a spray spot yet).
 
-### Graffiti QTE Global Guard Candidate (`0x8C2C3860`)
-- `0x8C04AE1E` (state `0` of QTE parser `0x8C04AC20` / table `0x8C04ADF8`) stores the active QTE target pointer into **`0x8C2C3860`** (only referenced in `0x8C04AE1E..0x8C04AEC4`). Confirm live during spraying before relying solely on it as an auto-yield guard.
+### Active Graffiti QTE Task Guard (Verified Replacement for `0x8C2C3860`)
+- The earlier `0x8C2C3860` candidate (`0x8C04AC20` -> `0x8C04AE1E`) is **NOT** the Stage 1 gameplay graffiti QTE flag — it stores a non-gameplay task pointer and is never cleared back to `0`.
+- Verified active task pointer table: **`0x8C2E7114`** (registered by `0x8C0B373C`, cleared back to `0` on unlink by `0x8C0B382E`).
+- Large/XL/tutorial directional graffiti QTE stick-flick tasks live at:
+  - **Task ID `30`** (`0x8C2E718C`): spawned by `0x8C03345C` with update handlers `0x8C033844`, `0x8C034EA8`, `0x8C03527C`.
+  - **Task ID `89`** (`0x8C2E7278`): spawned by `0x8C032968` with update handler `0x8C032AA8`.
+- `src/jgr.cpp` checks `is_graffiti_qte_active(m)` (`table[30] != 0 || table[89] != 0`) to auto-yield both free-orbit camera override and camera-relative stick rotation during every graffiti QTE.
 
 ## 3. Global Camera Struct & All 23 `njSetCamera` Call Sites **[static]**
 
