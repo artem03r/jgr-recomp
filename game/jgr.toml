@@ -1,5 +1,5 @@
 # Jet Grind Radio (USA), MK-51058 V1.005 -- dreamcomp game config.
-# Format: dreamcomp/engine/docs/game-config.md. Values from docs/findings/phase-00-binary.md; never commit disc data.
+# Format: dreamcomp/engine/docs/game-config.md. Values from docs/findings/; never commit disc data.
 
 [game]
 id = "jgr"
@@ -41,5 +41,27 @@ dest = 0x8C000600
 no_fold = true
 
 [functions]
-# Stub jump targets reachable only from the relocated copies (Phase 00)
-extra = [0x0C28D270, 0x0C28D400, 0x0C28D3D8]
+# Stub jump targets reachable only from relocated copies (Phase 00) +
+# verified stage-init table 0x8C175B8C slots [0..3] (Phase 01, docs/findings/phase-00-binary.md #7)
+extra = [
+  0x0C28D270, 0x0C28D400, 0x0C28D3D8,
+  0x0C02F5A4, 0x0C039AF0, 0x0C031AA8, 0x0C0E4E20,
+]
+
+# Batched Phase 02-05 hooks (docs/findings/phase-02..05-*.md, verified in jgr.functions.json)
+[hooks]
+"0x8C224330" = "vsync_idle_cb@entry"     # IdleWait: pr=0x0C226240, flag=0x8C32DBB0, pass=22
+"0x8C27A7C8" = "nj_set_camera"           # Hor+ ax=1.0 on entry / (4/3)/A on exit + mode/orbit hook
+"0x8C27A7B0" = "nj_set_aspect@entry"     # Override ax=(4/3)/A when widescreen active
+"0x8C27AB50" = "nj_set_screen"           # Optional HUD/viewport tracking (71 callers)
+"0x8C0B2828" = "input_poll@exit"         # Analog/digital input (0x8C2E48CC/8C/6C)
+"0x8C027C74" = "pack_player_btns"        # Player btn packer (A=0x4, B=0x2, R=0x20000, L=0x10000)
+"0x8C0B2F18" = "scene_render@entry"      # Frame/mode guard (0x8C2E9C78/7C)
+"0x8C020580" = "cam_apply_global@entry"  # Copies 56B NJS_CAMERA -> 0x8C2E9930
+"0x8C0B39A4" = "scene_cam_apply@entry"   # Applies global 0x8C2E9930
+"0x8C0C5254" = "overlay_cam_render"      # Secondary view (0x8C1CDD10)
+"0x8C0BA364" = "modvol_shadow_set@entry" # Shadow modvol dir (0x8C2F6824) / len (0x8C2F6830)
+"0x8C293B3C" = "toon_set_light@entry"    # Cel/toon light + cached (dist*ax, dist*ay)
+"0x8C294208" = "toon_draw_model"         # Model draw entry (outline material detect)
+"0x8C2956E0" = "toon_xform_vn@entry"     # NJD_CV_VN toon/outline vertex kernel
+"0x8C2A3AE6" = "jetnet_launch@entry"     # Offline fail-out instead of chain-loading /sg_dpldr.bin
