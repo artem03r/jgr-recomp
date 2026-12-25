@@ -52,7 +52,8 @@ void record_cam_caller(std::uint32_t pr) {
     }
     if (g_seen_cam_count < kMaxSeenCams) {
         g_seen_cam_prs[g_seen_cam_count++] = pr;
-        std::fprintf(stderr, "[jgr] njSetCamera caller pr=0x%08X (#%d)\n", pr, g_seen_cam_count);
+        std::fprintf(stderr, "[jgr] njSetCamera caller pr=0x%08X (#%d, overlay=%d)\n",
+                     pr, g_seen_cam_count, g_in_overlay ? 1 : 0);
     }
 }
 
@@ -66,7 +67,7 @@ void apply_widescreen(dream::System& sys, float aspect) {
         g_ax_scale = kAspect4x3 / g_target_aspect;
         g_widescreen_active = true;
     }
-    dream::Memory& m = sys.memory();
+    dream::Memory& m = sys.memory;
     dreamcomp::write_f32(m, kNjAspectXAddr, g_ax_scale);
     dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
 }
