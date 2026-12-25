@@ -42,7 +42,7 @@
       ],
       "game_path": "disc",
       "new": {
-        "scale": "2",
+        "scale": "3",
         "aspect": "expanded",
         "fullscreen": "false",
         "fps": "60",
@@ -86,7 +86,7 @@
     {
       "id": "scale",
       "label": "Internal Resolution",
-      "help": "Rendering resolution multiplier (1x = native 640x480, 2x = 1280x960, 4x = 2560x1920, 8x = 5120x3840). Takes effect on next start.",
+      "help": "3D rendering resolution multiplier (1x = native 640x480, 2x = 1280x960, 3x = 1920x1440, 4x = 2560x1920, 8x = 5120x3840). Note: original 2D sprites, fonts, and world textures remain at Dreamcast resolution. Takes effect live or on next start.",
       "group": "Graphics",
       "choices": [
         { "label": "1x (480p)", "set": { "scale": "1" } },
@@ -96,7 +96,7 @@
         { "label": "6x (2880p)", "set": { "scale": "6" } },
         { "label": "8x (3840p)", "set": { "scale": "8" } }
       ],
-      "defaults": { "scale": "2" }
+      "defaults": { "scale": "3" }
     },
     {
       "id": "aspect",

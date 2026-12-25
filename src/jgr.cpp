@@ -92,6 +92,7 @@ struct CameraState {
     std::uint32_t aim_consumed_vb = 0xFFFFFFFFu;
     std::uint32_t orbited_vb = 0xFFFFFFFFu;
     std::uint32_t active_ttl = 0u;
+    std::uint32_t cutscene_cooldown = 0u;
     std::uint32_t last_cam_pr = 0u;
     std::uint32_t orbit_hits = 0u;
 
@@ -107,7 +108,7 @@ CameraState g_cam;
 // --- Cel-outline state ---
 struct OutlineState {
     int thickness = 1;       // 1 = stock, 2 = 2x, 3 = 3x
-    float step = 0.095f;     // measured median -N offset in PLAYER.AFS (#43: Gum 0.0933, Beat 0.0978)
+    float step = 0.18f;      // bolder cel-ink step along inward -N normals (1x=stock, 2x/3x=clear jump)
     int test_override = 0;   // 0 = use setting, 1..3 = env override
     std::uint32_t saved_src_ptr = 0u;
     std::uint32_t outline_hits = 0u;
@@ -317,6 +318,8 @@ void on_port_vblank(dream::System& sys, dreamcomp::Settings& settings) {
         (g_outline.test_override > 0) ? g_outline.test_override
                                       : std::clamp(settings.get_int("outline_thickness", 1), 1, 3);
 
+    if (g_cam.cutscene_cooldown > 0u)
+        --g_cam.cutscene_cooldown;
     if (g_cam.active_ttl > 0u) {
         --g_cam.active_ttl;
         if (g_cam.active_ttl == 0u) {
@@ -439,14 +442,18 @@ DC_HOOK_ENTRY(nj_set_camera) {
 
     const bool qte_active = is_graffiti_qte_active(m);
     const bool is_gameplay_cam = (pr == kCallerGameplayCam || pr == kCallerSceneCam);
+    if (!is_gameplay_cam && !g_in_overlay) {
+        g_cam.cutscene_cooldown = 16u;
+        g_cam.active_ttl = 0u;
+    }
     if ((is_gameplay_cam && g_cam.orbited_vb != g_cam.vblank_counter) ||
         (g_cam.has_saved_cam && c.r[4] == g_cam.saved_cam_ptr)) {
         restore_saved_cam(m);
     }
 
     // Only apply free-orbit / zoom on primary gameplay/scene camera callers (0x0C020592, 0x0C0B39BE);
-    // auto-yield on intro, demo, fixed-FOV cameras, and graffiti QTEs.
-    if (g_cam.enabled && is_gameplay_cam && !g_in_overlay && !qte_active) {
+    // auto-yield on intro, demo, fixed-FOV cameras, cutscene cuts, and graffiti QTEs.
+    if (g_cam.enabled && is_gameplay_cam && !g_in_overlay && !qte_active && g_cam.cutscene_cooldown == 0u) {
         const bool was_active = (g_cam.active_ttl > 0u);
         g_cam.active_ttl = 4u;
         consume_aim_for_tick(was_active);
