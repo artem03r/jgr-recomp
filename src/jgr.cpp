@@ -84,6 +84,7 @@ struct CameraState {
     float test_zoom = 0.0f;
     std::uint32_t vblank_counter = 0u;
     std::uint32_t aim_consumed_vb = 0xFFFFFFFFu;
+    std::uint32_t orbited_vb = 0xFFFFFFFFu;
     std::uint32_t active_ttl = 0u;
     std::uint32_t last_cam_pr = 0u;
     std::uint32_t orbit_hits = 0u;
@@ -418,17 +419,26 @@ DC_HOOK_ENTRY(nj_set_camera) {
     const std::uint32_t pr = c.pr;
     g_cam.last_cam_pr = pr;
     record_cam_caller(pr);
-    restore_saved_cam(m);
 
     if (g_widescreen_active) {
         dreamcomp::write_f32(m, kNjAspectXAddr, 1.0f);
         dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
     }
 
-    // Only apply free-orbit / zoom on primary gameplay/scene camera callers (0x0C020592, 0x0C0B39BE);
-    // auto-yield on intro, demo, fixed-FOV cameras, and graffiti QTEs.
+    // If kCallerSceneCam runs after kCallerGameplayCam already orbited this vblank,
+    // 0x8C2E9930 already holds this frame's orbited camera — do not restore or double-rotate.
+    if (pr == kCallerSceneCam && g_cam.orbited_vb == g_cam.vblank_counter)
+        return false;
+
     const bool qte_active = (m.read32(kQteActiveFlagAddr) != 0u);
     const bool is_gameplay_cam = (pr == kCallerGameplayCam || pr == kCallerSceneCam);
+    if ((is_gameplay_cam && g_cam.orbited_vb != g_cam.vblank_counter) ||
+        (g_cam.has_saved_cam && c.r[4] == g_cam.saved_cam_ptr)) {
+        restore_saved_cam(m);
+    }
+
+    // Only apply free-orbit / zoom on primary gameplay/scene camera callers (0x0C020592, 0x0C0B39BE);
+    // auto-yield on intro, demo, fixed-FOV cameras, and graffiti QTEs.
     if (g_cam.enabled && is_gameplay_cam && !g_in_overlay && !qte_active) {
         const bool was_active = (g_cam.active_ttl > 0u);
         g_cam.active_ttl = 4u;
@@ -486,6 +496,7 @@ DC_HOOK_ENTRY(nj_set_camera) {
                     dreamcomp::write_f32(m, cam + 0x0Cu, ndx * vlen);
                     dreamcomp::write_f32(m, cam + 0x10u, ndy * vlen);
                     dreamcomp::write_f32(m, cam + 0x14u, ndz * vlen);
+                    g_cam.orbited_vb = g_cam.vblank_counter;
                     ++g_cam.orbit_hits;
                 }
             }
@@ -495,7 +506,9 @@ DC_HOOK_ENTRY(nj_set_camera) {
 }
 
 DC_HOOK_EXIT(nj_set_camera) {
-    restore_saved_cam(m);
+    // Do NOT restore_saved_cam(m) here: 0x8C020592 copies the orbited NJS_CAMERA from r4
+    // into global 0x8C2E9930 right after njSetCamera returns so all 29 stage building cullers
+    // match the orbited view. on_port_vblank() restores stock state unconditionally next tick.
     if (g_widescreen_active) {
         dreamcomp::write_f32(m, kNjAspectXAddr, g_ax_scale);
         dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
