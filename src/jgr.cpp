@@ -150,10 +150,10 @@ void load_env_knobs() {
         g_outline.step = std::clamp(std::strtof(s, nullptr), 0.0f, 0.5f);
 }
 
-void sync_mouse_to_stick(bool active) noexcept {
+void sync_mouse_to_stick(bool independent_active) noexcept {
     auto& hc = dream::host::host_controls();
-    if (hc.set_mouse_aim_active)
-        hc.set_mouse_aim_active(active);
+    if (hc.set_mouse_to_stick)
+        hc.set_mouse_to_stick(!independent_active);
 }
 
 void restore_saved_cam(dream::Memory& m) noexcept {
