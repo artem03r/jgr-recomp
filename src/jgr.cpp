@@ -96,7 +96,7 @@ CameraState g_cam;
 // --- Cel-outline state ---
 struct OutlineState {
     int thickness = 1;       // 1 = stock, 2 = 2x, 3 = 3x
-    float step = 0.025f;     // world-space extrusion per extra step
+    float step = 0.06f;      // world-space extrusion per extra step
     int test_override = 0;   // 0 = use setting, 1..3 = env override
     bool in_outline_model = false;
     std::uint32_t saved_src_ptr = 0u;
@@ -127,10 +127,12 @@ void record_cam_caller(std::uint32_t pr) {
 
 float parse_camera_zoom(const std::string& val) noexcept {
     if (val == "close")
-        return 0.80f;
+        return 0.72f;
+    if (val == "far")
+        return 1.32f;
     if (val == "wide")
-        return 1.25f;
-    return 1.0f;
+        return 1.65f;
+    return 1.00f;
 }
 
 void load_env_knobs() {
@@ -242,7 +244,9 @@ void consume_aim_for_tick(bool was_active) noexcept {
     }
 
     if (yaw_delta != 0.0f) {
-        g_cam.yaw_offset_rad += yaw_delta;
+        // Empirical QA sign check (#39): +yaw orbits camera right (looking left), so subtract
+        // yaw_delta so Mouse Right / Right-Stick Right turns the view RIGHT.
+        g_cam.yaw_offset_rad -= yaw_delta;
         while (g_cam.yaw_offset_rad > kTwoPi * 0.5f)
             g_cam.yaw_offset_rad -= kTwoPi;
         while (g_cam.yaw_offset_rad < -kTwoPi * 0.5f)
