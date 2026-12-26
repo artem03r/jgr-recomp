@@ -1,37 +1,125 @@
-# Jet Grind Radio: Recompiled
+# Jet Grind Radio Recompiled
 
-Native Windows PC port of **Jet Grind Radio** (Sega Dreamcast, USA `MK-51058 V1.005`), built with static recompilation on [`dreamcomp`](https://github.com/artem03r/dreamcomp).
+[![Get it on RecompLauncher](docs/screenshots/recomplauncher-badge.svg)](https://recomplauncher.com/)
 
-> **No game data is included.** Supply your own USA Redump disc image (`.cue`, `.gdi`, or `.chd`, product code `MK-51058`, `1ST_READ.BIN` SHA-1 `dc0bda1431d97223885a22c68f7ddb3524757895`).
+A native Windows x64 PC port of Smilebit's Dreamcast classic: skate and tag Tokyo-to with true widescreen up to 21:9 and ultrawide, high-resolution Vulkan rendering with adjustable cel-shaded outline thickness, modern twin-stick and mouse camera controls, live camera zoom, and clean-room mod and texture pack support.
 
-## Features
-- **Vulkan renderer with internal resolution scaling (`1x`–`8x`)** — crisp cel-shaded visuals up to `5120x3840`.
-- **True Hor+ widescreen (`16:9` / `21:9` / ultrawide)** — widened horizontal viewport and frustum culling with zero vertical FOV loss and zero pop-in.
-- **Configurable HUD layout** — `Edges` pins points/health and timer cleanly to widescreen corners; `Center` preserves the 4:3 safe area.
-- **Modern third-person camera** — Right-Stick / Mouse orbit (auto-yields on intros, demos, fixed cameras, and graffiti QTEs), camera-relative skating, optional `Decouple L-Trigger Camera Reset` (`Classic` vs `Decoupled`), optional `Vertical Camera` + `Invert Y`, and `Camera Zoom` presets (`0.72x` / `1.00x` / `1.32x` / `1.65x`).
-- **Character Outline Thickness (`1x` / `2x` / `3x`)** — non-destructive half-split `-N` cel-outline extrusion (`0.095f` step) tuned for high internal resolutions.
-- **Conflict-free WASD + Mouse preset** — `WASD` stick, `Arrows` D-Pad, `Space` A (jump), `Left Shift` B (dash), `Mouse L/R` X/Y, `Q`/`E` L/R, `Enter` Start.
-- **Native `IdleWait` vsync skip (`0x8C224330`)** — lower CPU usage and tighter frame pacing (`60` FPS default native pacing, optional `Auto` / `120`).
-- **Jet.net offline fail-out** — cleanly returns instead of jumping into un-recompiled `/sg_dpldr.bin`.
+| | |
+| --- | --- |
+| ![Shibuya gameplay in 16:9 widescreen](docs/screenshots/shibuya-16x9.jpg) | ![Free-orbit camera with 3x character outline thickness](docs/screenshots/orbit-outlines.jpg) |
+| ![True 21:9 ultrawide gameplay](docs/screenshots/ultrawide-21x9.jpg) | ![Gum cutscene rendered at 3x internal resolution](docs/screenshots/gum-cutscene.jpg) |
 
-## Requirements
-- Your own **Jet Grind Radio (USA, `MK-51058 V1.005`)** disc image.
-- Windows 10/11 x64 with a Vulkan 1.3 capable GPU.
+> [!IMPORTANT]
+> **No copyrighted game data is included in this repository or its releases.**
+> Bring your own legally owned copy of **Jet Grind Radio** (USA, `MK-51058` V1.005) as a `.cue` + `.bin`, `.gdi`, or `.chd` disc image to play or build from source.
 
-## Building from Source
-1. Clone with submodules:
-   ```powershell
-   git clone --recursive https://github.com/artem03r/jgr-recomp.git
-   ```
-2. Verify and extract your disc image (never committed):
-   ```powershell
-   python dreamcomp/tools/dc.py setup . --disc "path/to/Jet Grind Radio (USA).cue"
-   ```
-3. Configure & build Release with `clang-cl` + Ninja inside a VS 2022 `vcvars64.bat` shell (with `VULKAN_SDK` set and `SDL3` installed).
+## Key features
 
-## Technical Documentation & Roadmap
-- [docs/GAME-INTERNALS.md](docs/GAME-INTERNALS.md) — verified SH-4 memory map, rendering, cameras, input, and VMU/graffiti notes.
-- [docs/PLAN.md](docs/PLAN.md) — phase breakdown and v0.2.0 roadmap (custom graffiti PNG-to-VMU importer).
+- **True Hor+ widescreen (`16:9` / `21:9` / ultrawide)** — Expands the 3D view and frustum culling horizontally with zero vertical FOV loss and zero pop-in.
+- **High-resolution Vulkan rendering** — Scale internal resolution from `1x` (480p) up to `8x` (3840p) with hardware-accelerated PowerVR2 rendering.
+- **Adjustable character outline thickness** — Choose `1x` (stock Dreamcast), `2x` (medium), or `3x` (bold) ink outlines to keep the cel-shaded look crisp at high internal resolutions.
+- **Configurable HUD layout** — Use **Edges** to pin health, points, and timer cleanly to widescreen corners, or **Center (4:3)** to preserve the original safe area.
+- **Modern third-person camera** — Orbit with Right Stick or Mouse during active gameplay (automatically yields in intros, demos, fixed cameras, and graffiti sequences) with camera-relative skating. Toggle **Decouple L-Trigger Camera Reset** so spraying doesn't snap your free-orbit angle back, or switch to **Classic** Dreamcast camera behavior at any time.
+- **Horizontal-locked camera & optional vertical look** — Vertical camera look starts **Off** by default to prevent accidental drift; enable **Vertical Camera** to unlock bounded pitch look and **Invert Y-axis**.
+- **Live camera zoom** — Switch between **Close** (`0.72x`), **Default** (`1.00x`), **Far** (`1.32x`), and **Wide** (`1.65x`) in settings or cycle mid-session with `V` / `R3`.
+- **Crisp native pacing default** — Defaults to `60 FPS` (native Dreamcast pacing with locked 30 FPS gameplay and no forced frame blending), plus optional **Auto** and **120 FPS** output modes.
+- **Jet.net offline fail-out** — Cleanly returns instead of hanging or attempting to load un-recompiled online browser components.
+- **Built-in launcher, overlay & VMU saves** — Configure graphics, controls, and sound from the desktop launcher or live inside the game (`F1` / `Esc` / `Select`), with automatic VMU persistence and drop-in `mods/` and `textures/` folders.
 
-## License
-Original port code and configuration in this repository are licensed under [LICENSE](LICENSE). Jet Grind Radio is copyright SEGA / Smilebit.
+## Quick start
+
+### Option 1: RecompLauncher (Recommended)
+
+Install and manage updates automatically through [RecompLauncher](https://recomplauncher.com/). The repository includes a verified [recomplauncher.json](recomplauncher.json) manifest — point it at your USA `MK-51058` disc image and press Play.
+
+### Option 2: Standalone release
+
+1. Download the latest Windows x64 ZIP from [GitHub Releases](https://github.com/artem03r/jgr-recomp/releases/latest).
+2. Extract the ZIP to a folder of your choice.
+3. Run `jgr-recomp.exe` to open the built-in launcher.
+4. Select your **Jet Grind Radio (USA, `MK-51058`)** `.cue`, `.gdi`, or `.chd` disc image and launch.
+
+Standalone settings and VMU saves are stored in:
+
+```text
+%APPDATA%/dreamcomp/jgr/settings.ini
+```
+
+When launched through RecompLauncher, settings and saves stay inside the launcher-managed `{data}` folder.
+
+## Controls & hotkeys
+
+| Input | Action |
+| --- | --- |
+| `F1` / `Esc` / Gamepad `Select` | Open the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`) |
+| `V` / Gamepad `R3` | Cycle **Camera zoom** live (`Default` -> `Far` -> `Wide` -> `Close`) |
+| `Alt+M` | Toggle mouse capture in game when **Mouse aim** is enabled |
+| `Alt+Enter` | Toggle borderless fullscreen |
+| `F2` / `F3` | Open the in-game HUD anchor editor (`F2` outlines, `F3` list) |
+
+In **Controls -> Edit Profile**, you can bind custom keyboard, mouse, or controller inputs, or pick the built-in **`WASD + Mouse`** preset:
+
+- **Move (Analog Stick):** `WASD`
+- **D-Pad:** `Arrow Keys`
+- **Camera orbit:** Mouse (or Right Stick)
+- **Jump (`A`):** `Space`
+- **Dash (`B`):** `Left Shift`
+- **Action / Spray (`X` / `Y`):** Left Mouse Button / Right Mouse Button
+- **Triggers (`L` / `R`):** `Q` / `E`
+- **Start / Pause:** `Enter`
+
+To use original Dreamcast camera behavior instead of twin-stick/mouse orbit, switch **Twin-Stick / Mouse Camera** to **Classic** in RecompLauncher or set `twin_stick_camera = false` in `settings.ini`.
+
+## Project status
+
+The game is playable on Windows x64 (Vulkan 1.3) with widescreen rendering, high-res scaling, adjustable cel outlines, modern camera controls, audio, and persistent VMU saves.
+
+- See [docs/findings/phase-06-soak-audit.md](docs/findings/phase-06-soak-audit.md) for the automated soak audit, [docs/PLAN.md](docs/PLAN.md) for milestones and roadmap (including custom graffiti PNG-to-VMU importing), [docs/GAME-INTERNALS.md](docs/GAME-INTERNALS.md) for memory/rendering/camera notes, and [docs/findings/phase-04-camera-controls.md](docs/findings/phase-04-camera-controls.md) for camera reverse-engineering notes.
+
+When reporting an issue, please include your release version, GPU and driver version, internal resolution scale, aspect ratio, and the stage or mode where the problem occurred.
+
+## Build from source
+
+Requirements on **Windows 10 / 11 (x64)**:
+- Vulkan 1.3-capable GPU and driver
+- Visual Studio 2022 (Desktop development with C++ + Clang/LLVM `clang-cl` component)
+- Ninja (`winget install Ninja-build.Ninja`)
+- Khronos Vulkan SDK (`winget install KhronosGroup.VulkanSDK`)
+- Python 3.12+
+- Your own **Jet Grind Radio (USA, `MK-51058`)** disc image
+
+Run from the repository root in PowerShell:
+
+```powershell
+# 1. Fetch SDL3 dependencies into dreamcomp/.deps/
+python dreamcomp/tools/dc.py deps
+
+# 2. Verify your USA disc image (MK-51058) and extract local binaries (git-ignored)
+python dreamcomp/tools/dc.py setup . --disc "C:/path/to/Jet Grind Radio (USA).cue"
+
+# 3. Configure and build jgr-recomp.exe (clang-cl + Ninja)
+python dreamcomp/tools/dc.py build .
+
+# 4. Launch the game
+python dreamcomp/tools/dc.py run . --window
+```
+
+This repository enforces strict clean-room hygiene via `.gitignore` and a local pre-commit hook (`dreamcomp/tools/audit.py`) so no disc images, extracted binaries, VMU dumps, or large binary assets are ever committed.
+
+## Credits and license
+
+Built on [dreamcomp](https://github.com/artem03r/dreamcomp) and the Dreamcast static recompilation ecosystem. Thanks to upstream contributors and testers for bug reports and gameplay feedback.
+
+AI-assisted coding tools were used during development. The project uses automated soak sweeps, audio analysis, unit tests, and gameplay captures to verify behavior.
+
+Source code is licensed under the **GNU General Public License v2.0** — see [LICENSE](LICENSE). Third-party components retain their own licenses. This is an unofficial fan project and is unaffiliated with SEGA or Smilebit.
+
+## My other Dreamcast PC Recompilation projects
+
+- **Spawn: In the Demon's Hand Recompiled** — https://github.com/artem03r/spawn-demon-recomp
+- **Jet Grind Radio Recompiled** — https://github.com/artem03r/jgr-recomp
+- **Sword of the Berserk: Guts' Rage Recompiled** — https://github.com/artem03r/berserk-recomp
+- **Seaman Recompiled** — https://github.com/artem03r/seaman-recomp
+- **Alien Front Online Recompiled** — https://github.com/artem03r/alien-front-recomp
+- **Frame Gride Recompiled** — https://github.com/artem03r/frame-gride-recomp
+- **dreamcomp (shared Dreamcast recompilation framework)** — https://github.com/artem03r/dreamcomp
