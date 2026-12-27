@@ -2,12 +2,13 @@
 
 [![Get it on RecompLauncher](docs/screenshots/recomplauncher-badge.svg)](https://recomplauncher.com/)
 
-A native Windows x64 PC port of Smilebit's Dreamcast classic: skate and tag Tokyo-to with true widescreen up to 21:9 and ultrawide, high-resolution Vulkan rendering with adjustable cel-shaded outline thickness, modern twin-stick and mouse camera controls, live camera zoom, and clean-room mod and texture pack support.
+A native Windows x64 PC port of Smilebit's Dreamcast classic: skate and tag Tokyo-to with true widescreen up to 21:9 and ultrawide, high-resolution Vulkan rendering with adjustable cel-shaded outline thickness and opt-in SMAA/SSAO/HD UI upscaling, modern twin-stick and mouse camera controls, live camera zoom, and clean-room mod and texture pack support.
 
 | | |
 | --- | --- |
 | ![Shibuya gameplay in 16:9 widescreen](docs/screenshots/shibuya-16x9.jpg) | ![Free-orbit camera with 3x character outline thickness](docs/screenshots/orbit-outlines.jpg) |
 | ![True 21:9 ultrawide gameplay](docs/screenshots/ultrawide-21x9.jpg) | ![Gum cutscene rendered at 3x internal resolution](docs/screenshots/gum-cutscene.jpg) |
+| ![Shibuya Stage 1 with opt-in HD UI upscaling](docs/screenshots/shibuya-hd-ui.jpg) | ![Graphics tab with opt-in SMAA, SSAO, and HD UI upscaling](docs/screenshots/graphics-enhancements.jpg) |
 
 > [!IMPORTANT]
 > **No copyrighted game data is included in this repository or its releases.**
@@ -22,7 +23,9 @@ A native Windows x64 PC port of Smilebit's Dreamcast classic: skate and tag Toky
 - **Modern third-person camera** — Orbit with Right Stick or Mouse during active gameplay (automatically yields in intros, demos, fixed cameras, and graffiti sequences) with camera-relative skating. Toggle **Decouple L-Trigger Camera Reset** so spraying doesn't snap your free-orbit angle back, or switch to **Classic** Dreamcast camera behavior at any time.
 - **Horizontal-locked camera & optional vertical look** — Vertical camera look starts **Off** by default to prevent accidental drift; enable **Vertical Camera** to unlock bounded pitch look and **Invert Y-axis**.
 - **Live camera zoom** — Switch between **Close** (`0.72x`), **Default** (`1.00x`), **Far** (`1.32x`), and **Wide** (`1.65x`) in settings or cycle mid-session with `V` / `R3`.
-- **Crisp native pacing default** — Defaults to `60 FPS` (native Dreamcast pacing with locked 30 FPS gameplay and no forced frame blending), plus optional **Auto** and **120 FPS** output modes.
+- **Opt-in Graphics enhancements (default Off)** — Enable **SMAA 1x** anti-aliasing, depth-based **SSAO**, and clean-room **HD UI texture upscaling** live from the compact **Graphics** tab without changing stock rendering by default.
+- **Crisp native pacing** — Runs at the original Dreamcast cadence (locked 30 FPS gameplay with no forced frame blending), plus selectable **Match display** or **Exact 59.94 Hz** frame timing.
+- **RetroAchievements (Casual / Softcore mode, built in)** — The shared `dreamcomp` UI/runtime is included (off by default, zero network traffic when disabled, token-only sign-in, non-blocking unlock toasts) and ready once a matching `MK-51058` V1.005 hash is linked on RetroAchievements.
 - **Jet.net offline fail-out** — Cleanly returns instead of hanging or attempting to load un-recompiled online browser components.
 - **Built-in launcher, overlay & VMU saves** — Configure graphics, controls, and sound from the desktop launcher or live inside the game (`F1` / `Esc` / `Select`), with automatic VMU persistence and drop-in `mods/` and `textures/` folders.
 
@@ -30,7 +33,7 @@ A native Windows x64 PC port of Smilebit's Dreamcast classic: skate and tag Toky
 
 ### Option 1: RecompLauncher (Recommended)
 
-Install and manage updates automatically through [RecompLauncher](https://recomplauncher.com/). The repository includes a verified [recomplauncher.json](recomplauncher.json) manifest — point it at your USA `MK-51058` disc image and press Play.
+Install and manage updates automatically through [RecompLauncher](https://recomplauncher.com/). The repository includes a verified [recomplauncher.json](recomplauncher.json) manifest configured to launch straight into the game (`"opens": "game"`) — point it at your USA `MK-51058` disc image and press Play.
 
 ### Option 2: Standalone release
 
@@ -51,7 +54,7 @@ When launched through RecompLauncher, settings and saves stay inside the launche
 
 | Input | Action |
 | --- | --- |
-| `F1` / `Esc` / Gamepad `Select` | Open the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`) |
+| `F1` / `Esc` / Gamepad `Select` | Open the in-game Options Menu (`General`, `Controls`, `Graphics`, `Sound`, `Achievements`) |
 | `V` / Gamepad `R3` | Cycle **Camera zoom** live (`Default` -> `Far` -> `Wide` -> `Close`) |
 | `Alt+M` | Toggle mouse capture in game when **Mouse aim** is enabled |
 | `Alt+Enter` | Toggle borderless fullscreen |
@@ -108,7 +111,7 @@ This repository enforces strict clean-room hygiene via `.gitignore` and a local 
 
 ## Credits and license
 
-Built on [dreamcomp](https://github.com/artem03r/dreamcomp) and the Dreamcast static recompilation ecosystem. Thanks to upstream contributors and testers for bug reports and gameplay feedback.
+Built on [dreamcomp](https://github.com/artem03r/dreamcomp) and the Dreamcast static recompilation ecosystem. Thanks to upstream contributors and testers for bug reports and gameplay feedback. RetroAchievements support powered by RetroAchievements (`retroachievements.org`) via `elripalda/RecompAchievements` and `rcheevos`.
 
 AI-assisted coding tools were used during development. The project uses automated soak sweeps, audio analysis, unit tests, and gameplay captures to verify behavior.
 
