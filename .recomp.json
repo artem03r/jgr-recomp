@@ -1,0 +1,22 @@
+{
+  "$schema": "https://recomp.fyi/schema/v1.json",
+  "game": "Jet Grind Radio",
+  "wikidata": "Q1470515",
+  "system": "Dreamcast",
+  "type": "recomp",
+  "project": "Jet Grind Radio: Recompiled",
+  "status": "released",
+  "targets": ["Windows"],
+  "toolchain": "dreamcomp",
+  "original": {
+    "region": "USA",
+    "revision": "V1.005",
+    "serial": "MK-51058"
+  },
+  "maintainers": [
+    { "name": "artem03r", "link": "https://github.com/artem03r" }
+  ],
+  "launchers": [
+    { "path": "recomplauncher.json" }
+  ]
+}
