@@ -43,7 +43,7 @@
       ],
       "game_path": "disc",
       "new": {
-        "scale": "3",
+        "scale": "2",
         "aspect": "expanded",
         "fullscreen": "false",
         "fps": "60",
@@ -100,7 +100,7 @@
         { "label": "6x (2880p)", "set": { "scale": "6" } },
         { "label": "8x (3840p)", "set": { "scale": "8" } }
       ],
-      "defaults": { "scale": "3" }
+      "defaults": { "scale": "2" }
     },
     {
       "id": "aspect",

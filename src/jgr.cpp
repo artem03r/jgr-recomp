@@ -45,10 +45,19 @@ constexpr std::uint32_t kCallerSceneCam    = 0x0C0B39BEu;  // 0x8C0B39A4 scene_c
 constexpr std::uint32_t kTaskTableAddr = 0x8C2E7114u;
 constexpr std::uint32_t kQteTaskIdMain = 30u;
 constexpr std::uint32_t kQteTaskIdAlt  = 89u;
+// Playable stage/HUD tasks spawned by fn_0c0186c0 / fn_0c036556 (absent during Gum's
+// letterboxed tutorial demo videos even though those reuse kCallerGameplayCam 0x0C020592).
+constexpr std::uint32_t kGameplayHudTaskA = 34u;
+constexpr std::uint32_t kGameplayHudTaskB = 86u;
 
 inline bool is_graffiti_qte_active(dream::Memory& m) noexcept {
     return m.read32(kTaskTableAddr + kQteTaskIdMain * 4u) != 0u ||
            m.read32(kTaskTableAddr + kQteTaskIdAlt * 4u) != 0u;
+}
+
+inline bool is_playable_stage_active(dream::Memory& m) noexcept {
+    return m.read32(kTaskTableAddr + kGameplayHudTaskA * 4u) != 0u ||
+           m.read32(kTaskTableAddr + kGameplayHudTaskB * 4u) != 0u;
 }
 
 // --- Idle skip (dreamcomp/docs/HOOKS.md exact JGR constants) ---
@@ -67,6 +76,7 @@ inline bool is_valid_ram_ptr(std::uint32_t addr) noexcept {
 float g_target_aspect = kAspect4x3;
 float g_ax_scale = 1.0f;
 bool g_widescreen_active = false;
+int g_nj_set_camera_depth = 0;
 bool g_in_overlay = false;
 bool g_jetnet_warned = false;
 
@@ -274,15 +284,18 @@ void apply_widescreen(dream::System& sys, float aspect) {
         g_ax_scale = kAspect4x3 / g_target_aspect;
         g_widescreen_active = true;
     }
-    dream::Memory& m = sys.memory;
-    dreamcomp::write_f32(m, kNjAspectXAddr, g_ax_scale);
-    dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
+    if (g_nj_set_camera_depth == 0) {
+        dream::Memory& m = sys.memory;
+        dreamcomp::write_f32(m, kNjAspectXAddr, g_ax_scale);
+        dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
+    }
 }
 
 void on_port_start(dream::System& /*sys*/, dreamcomp::Settings& settings) {
     g_target_aspect = kAspect4x3;
     g_ax_scale = 1.0f;
     g_widescreen_active = false;
+    g_nj_set_camera_depth = 0;
     g_in_overlay = false;
     g_seen_cam_count = 0;
     g_jetnet_warned = false;
@@ -430,6 +443,9 @@ DC_HOOK_ENTRY(nj_set_camera) {
     g_cam.last_cam_pr = pr;
     record_cam_caller(pr);
 
+    // Guard _nj_aspect_x_ against VBlank IRQ re-entrancy inside njSetCamera (0x8C27A7C8)
+    // and its callee 0x8C2787A8 before 0x0C27A9D0 reads _nj_aspect_x_.
+    ++g_nj_set_camera_depth;
     if (g_widescreen_active) {
         dreamcomp::write_f32(m, kNjAspectXAddr, 1.0f);
         dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
@@ -441,9 +457,12 @@ DC_HOOK_ENTRY(nj_set_camera) {
         return false;
 
     const bool qte_active = is_graffiti_qte_active(m);
+    const bool playable = is_playable_stage_active(m);
     const bool is_gameplay_cam = (pr == kCallerGameplayCam || pr == kCallerSceneCam);
     if (!is_gameplay_cam && !g_in_overlay) {
         g_cam.cutscene_cooldown = 16u;
+        g_cam.active_ttl = 0u;
+    } else if (!playable) {
         g_cam.active_ttl = 0u;
     }
     if ((is_gameplay_cam && g_cam.orbited_vb != g_cam.vblank_counter) ||
@@ -451,9 +470,11 @@ DC_HOOK_ENTRY(nj_set_camera) {
         restore_saved_cam(m);
     }
 
-    // Only apply free-orbit / zoom on primary gameplay/scene camera callers (0x0C020592, 0x0C0B39BE);
-    // auto-yield on intro, demo, fixed-FOV cameras, cutscene cuts, and graffiti QTEs.
-    if (g_cam.enabled && is_gameplay_cam && !g_in_overlay && !qte_active && g_cam.cutscene_cooldown == 0u) {
+    // Only apply free-orbit / zoom on primary gameplay/scene camera callers (0x0C020592, 0x0C0B39BE)
+    // while playable stage HUD tasks (34/86) are active; auto-yield on intro, tutorial demo videos,
+    // fixed-FOV cameras, cutscene cuts, and graffiti QTEs.
+    if (g_cam.enabled && is_gameplay_cam && playable && !g_in_overlay && !qte_active &&
+        g_cam.cutscene_cooldown == 0u) {
         const bool was_active = (g_cam.active_ttl > 0u);
         g_cam.active_ttl = 4u;
         consume_aim_for_tick(was_active);
@@ -523,14 +544,16 @@ DC_HOOK_EXIT(nj_set_camera) {
     // Do NOT restore_saved_cam(m) here: 0x8C020592 copies the orbited NJS_CAMERA from r4
     // into global 0x8C2E9930 right after njSetCamera returns so all 29 stage building cullers
     // match the orbited view. on_port_vblank() restores stock state unconditionally next tick.
-    if (g_widescreen_active) {
+    if (g_nj_set_camera_depth > 0)
+        --g_nj_set_camera_depth;
+    if (g_nj_set_camera_depth == 0 && g_widescreen_active) {
         dreamcomp::write_f32(m, kNjAspectXAddr, g_ax_scale);
         dreamcomp::write_f32(m, kNjAspectYAddr, 1.0f);
     }
 }
 
 DC_HOOK_ENTRY(nj_set_aspect) {
-    if (g_widescreen_active) {
+    if (g_widescreen_active && g_nj_set_camera_depth == 0) {
         c.fr[4] = g_ax_scale;
         c.fr[5] = 1.0f;
     }
